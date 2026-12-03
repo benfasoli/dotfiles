@@ -1,15 +1,16 @@
 ---
 name: babysit-merge
-description: Update, validate, and squash-merge a human-approved same-repository pull request, including the first unmerged member of a native GitHub stack.
+description: Wait for human approval, update, validate, and squash-merge a same-repository pull request, including the first unmerged member of a native GitHub stack.
 ---
 
 # Babysit merge
 
-Finish a human-approved pull request from a checked-out branch that tracks the pull request's head
-branch. The local branch name may differ from the remote head branch, including in app-managed
-worktrees. Update it with the target branch, wait for required validation, and squash-merge it only
-while every gate below remains satisfied and no outstanding discussion would reasonably benefit
-from another commit or a human decision.
+Finish a pull request from a checked-out branch that tracks the pull request's head branch. The
+pull request may already have human approval or may still be waiting for it. The local branch name
+may differ from the remote head branch, including in app-managed worktrees. Wait for approval when
+needed, update the branch with the target branch, wait for required validation, and squash-merge it
+only while every gate below remains satisfied and no outstanding discussion would reasonably
+benefit from another commit or a human decision.
 
 This workflow supports same-repository pull requests only. Do not use it for fork pull requests.
 Do not rebase, force-push, enable auto-merge, or bypass branch protection. Do not run commands to
@@ -24,6 +25,22 @@ has been reached, stop without starting that operation and report the timeout ou
 
 Do not reset or extend the deadline after a push, CI restart, target-branch advance, conflict, or
 merge race.
+
+## Wait in the foreground
+
+Use short, bounded foreground polling cycles for every approval, CI, GitHub-state, and asynchronous
+merge wait. A helper command's poll count, timeout, or observation window is never the workflow
+deadline and must not end the workflow while the original eight-hour deadline remains.
+
+- Run one polling cycle per synchronous tool call: check the deadline, read the complete fresh
+  state required by that wait, apply the relevant judgment, then sleep for at most 20 seconds.
+- Keep each command comfortably shorter than the tool's synchronous wait limit. Never launch a
+  background or detached wait, and never allow a long synchronous command to spill into the
+  background.
+- If a wait command unexpectedly continues in the background, stop that command and resume with
+  short foreground cycles. Do not return control to the user merely because a helper window ended.
+- Do not send a final response while approval, CI, target incorporation, or merge confirmation is
+  still pending and the original deadline has not expired.
 
 ## Preflight
 
@@ -53,11 +70,11 @@ Perform every preflight check before changing local or remote state:
    GitHub users with type `Bot` and bot-style application logins. Ignore dismissed reviews. For
    each remaining human reviewer, select that reviewer's latest non-dismissed review by submission
    time, using review ID as a deterministic tiebreaker.
-9. Require at least one selected latest human review to be an explicitly submitted `APPROVED`
+9. Record whether at least one selected latest human review is an explicitly submitted `APPROVED`
    review. Branch protection, `reviewDecision`, mergeability, labels, bot reviews, and passing
    checks do not substitute for this human approval. If any selected latest human review is
    `CHANGES_REQUESTED`, treat it as blocking and stop. `COMMENTED` and `PENDING` neither approve
-   nor block.
+   nor block. A missing approval is a waitable state, not a failed preflight.
 10. Read the complete, paginated PR conversation and every review thread, including all comments,
     authors, timestamps, paths, positions, outdated status, and resolution status. Apply the
     outstanding-question judgment below. Do not proceed if it finds a blocking or ambiguous item.
@@ -65,7 +82,8 @@ Perform every preflight check before changing local or remote state:
 
 Use complete API pagination for reviews, review threads, review comments, and conversation
 comments; summary fields alone are not sufficient. Do not mutate the branch if any preflight
-requirement fails.
+requirement fails. When every requirement passes except human approval, enter the approval wait
+without changing local or remote state.
 
 ### Native stack scope
 
@@ -90,6 +108,9 @@ Use judgment rather than treating thread-resolution state as the decision:
   could change the implementation, tests, documentation, or scope.
 - Consider unresolved review threads, pending human reviews, top-level PR comments, and later
   replies. A human approval elsewhere does not cancel a separate outstanding concern.
+- Inspect the comments attached to each newly submitted human review, including an approving
+  review. Approval with a question, requested change, or worthwhile concern is still blocking
+  when it could reasonably justify another commit or a human decision.
 - Do not block solely because a thread is unresolved when the feedback is clearly obsolete,
   already addressed by the current head, explicitly withdrawn, explicitly accepted as
   non-blocking, purely informational, praise, or a trivial preference that would not justify
@@ -108,6 +129,26 @@ Keep the PR number, base branch, current local branch, upstream remote head bran
 incorporated target commit, and a set of retried check identities. Re-read GitHub state and the
 complete PR discussion after every push and before every merge attempt. Never rely on a previously
 read approval, discussion judgment, check result, PR head, or target head.
+
+### 0. Wait for human approval
+
+If preflight finds no current qualifying human approval, wait within the original deadline using
+the foreground polling discipline above. After each wait:
+
+1. Re-read the PR state, draft status, head commit, complete paginated review history, complete
+   conversation, review comments, and review threads.
+2. Recompute each human reviewer's latest non-dismissed review.
+3. Stop immediately on `CHANGES_REQUESTED` or on any blocking or ambiguous outstanding question.
+   Report the exact review or comment and why it could affect the branch.
+4. If a human submits `APPROVED`, inspect that review's comments and all other current discussion
+   with the outstanding-question judgment. Proceed only when the approval is current and no
+   feedback reasonably needs another commit or a human decision.
+5. If approval is still absent and discussion remains non-blocking, continue waiting. Do not
+   update, validate, push, or merge the branch merely to make progress while approval is pending.
+
+When invoked after approval, this state completes immediately. If approval later disappears or is
+dismissed after a push, return to this state and wait for reapproval within the same original
+deadline.
 
 ### 1. Incorporate the target branch
 
@@ -128,9 +169,9 @@ Conflict resolution does not itself require a new approval. However, immediately
 push, re-read the PR head and the complete review history using the preflight review algorithm.
 If GitHub has not yet exposed the pushed commit as the PR head, wait within the deadline and read
 it again; stop if it exposes a different unexpected head. If GitHub dismissed the qualifying
-approval, stop immediately and report that reapproval is required. Also stop if a latest human
-`CHANGES_REQUESTED` review is now blocking. Re-read all PR discussion and stop if the
-outstanding-question judgment finds a blocking or ambiguous item.
+approval, return to the human-approval wait. Stop if a latest human `CHANGES_REQUESTED` review is
+now blocking. Re-read all PR discussion and stop if the outstanding-question judgment finds a
+blocking or ambiguous item.
 
 ### 2. Wait for CI
 
@@ -142,8 +183,9 @@ pass.
 
 Before each wait, check the deadline. After each wait, re-read the PR state, PR head, approvals,
 blocking reviews, complete PR discussion, and full check set. Stop immediately if the PR closes,
-becomes draft, changes head unexpectedly, loses its current human approval, gains a blocking
-review, or has a blocking or ambiguous outstanding question.
+becomes draft, changes head unexpectedly, gains a blocking review, or has a blocking or ambiguous
+outstanding question. If the PR loses its current human approval, return to the human-approval
+wait; do not discard already completed checks for an unchanged head.
 
 For a failed GitHub Actions check:
 
@@ -220,7 +262,6 @@ Keep the final report concise and use the applicable outcome:
 
 - **Success:** PR number, confirmed squash merge commit, and any retried flakes with their evidence.
 - **Timeout:** the state being attempted when the original eight-hour deadline expired.
-- **Dismissed approval:** the push after which approval disappeared and that reapproval is required.
 - **Outstanding question:** the exact review thread or conversation item, why it may justify
   another commit or decision, and what must be resolved before merging.
 - **Ambiguous conflict:** conflicted paths and the behavior or intent decision the user must make.
