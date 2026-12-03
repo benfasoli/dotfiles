@@ -21,6 +21,16 @@ This applies to anything written as me: commits, PRs, tickets, Slack messages, a
 - In tests, use real dependencies like a Postgres container instead of mocks when you can.
 - If a change affects behavior or architecture, check whether the docs need updating. If they don't, say so in the PR.
 
+## Before you commit or open a PR
+
+Do this review yourself during implementation, without being asked. I shouldn't have to request it.
+
+- Read in full every guide that the repository's `AGENTS.md`, `CLAUDE.md`, or contributing docs require for the change. Check the diff against each rule and fix every violation before the first commit.
+- Find the closest existing implementation and its tests. Match how they name things, where their tests live, and which entry point those tests call.
+- Write the regression test against the public function or endpoint where the bug appeared, not only against the helper you changed.
+- Remove code and tests that guard against inputs that can't happen.
+- Reread every claim in the commit message, PR description, docstrings, and comments. Keep the claims you checked. Say which ones you haven't tested.
+
 ## Review comments
 
 - Check who wrote each review comment before acting on it. Treat it as human unless the author is a bot account or an AI reviewer such as Copilot or Claude.
