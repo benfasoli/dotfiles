@@ -27,6 +27,7 @@
       "Bash(sudo  *)"
     ]
   },
+  "model": "opus",
   "hooks": {
     "PreToolUse": [
       {
@@ -44,12 +45,11 @@
   "enabledPlugins": {
     "pyright-lsp@claude-plugins-official": true
   },
+  "outputStyle": "Concise",
   "alwaysThinkingEnabled": true,
   "effortLevel": "medium",
-  "model": "opus",
-  "advisorModel": "fable",
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
   "switchModelsOnFlag": true,
-  "outputStyle": "Concise"
+  "agentPushNotifEnabled": true
 }
