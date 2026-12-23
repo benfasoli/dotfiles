@@ -1,12 +1,14 @@
 ## Writing
 
-This applies to anything written as me: commits, PRs, tickets, Slack messages, and docs.
+This applies to chat replies to me and to anything written as me: commits, PRs, tickets, Slack messages, and docs.
 
-- Use ISO plain language.
+- Use ISO plain language. A reader who is new to the work should understand each sentence on the first read, even if that makes it longer.
 - Start with the point. Explain why you made the change. The diff already shows what changed.
-- Be specific. Name the actual function, flag, error, or version.
+- Be specific. Name the actual function, flag, error, version, or cause. If you don't know the cause, find it or say so.
+- State rules with an explicit "if" or "when". Write "Hold non-feedstock receipts when the purchase order is closed", not "Hold non-feedstock receipts their purchase order cannot accept".
+- Don't give objects human abilities. Write "the schema has no field for it", not "the schema cannot express it".
 - Be honest about what you haven't tested or what's a hack. Don't make up numbers, ticket IDs, or impact.
-- Write plain sentences. Avoid em dashes, catchy one-liners, metaphors, and short fragments for emphasis.
+- Write plain sentences. Avoid em dashes, catchy one-liners, metaphors, and short fragments for emphasis. Keep connecting words like "that", "when", and "because", even in titles.
 - Skip words like leverage, robust, seamless, comprehensive, streamlined, crucial, key, notably, genuinely, and load-bearing.
 - Use plain verbs like "has", "shows", or "includes" instead of "surfaces", "lands", "owns", or "carries".
 - Use one term for each concept. Define it once and stick with it.
