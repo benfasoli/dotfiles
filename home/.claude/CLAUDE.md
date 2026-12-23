@@ -5,7 +5,7 @@ This applies to chat replies to me and to anything written as me: commits, PRs, 
 - Use ISO plain language. A reader who is new to the work should understand each sentence on the first read, even if that makes it longer.
 - Start with the point. Explain why you made the change. The diff already shows what changed.
 - Be specific. Name the actual function, flag, error, version, or cause. If you don't know the cause, find it or say so.
-- State rules with an explicit "if" or "when". Write "Hold non-feedstock receipts when the purchase order is closed", not "Hold non-feedstock receipts their purchase order cannot accept".
+- State rules with an explicit "if" or "when". Write "Reject orders when the saved card has expired", not "Reject orders their saved card cannot cover".
 - Don't give objects human abilities. Write "the schema has no field for it", not "the schema cannot express it".
 - Be honest about what you haven't tested or what's a hack. Don't make up numbers, ticket IDs, or impact.
 - Write plain sentences. Avoid em dashes, catchy one-liners, metaphors, and short fragments for emphasis. Keep connecting words like "that", "when", and "because", even in titles.
